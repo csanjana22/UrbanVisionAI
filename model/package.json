@@ -1,0 +1,12 @@
+{
+  "name": "smartcity-model",
+  "version": "1.0.0",
+  "description": "Urban Issues Classification Model Training",
+  "main": "train.js",
+  "scripts": {
+    "train": "node train.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs-node": "^4.15.0"
+  }
+}

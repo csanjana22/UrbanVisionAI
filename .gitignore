@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.local
+.DS_Store
+/server/uploads/
+/model/dataset/
+/model/trained/
+/client/build/
+*.log
