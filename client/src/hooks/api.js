@@ -5,9 +5,12 @@ export const submitComplaint = (formData) =>
   axios.post('/api/complaints', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
 
 export const getMyComplaints = (params) => axios.get('/api/complaints/my', { params });
+export const getGlobalFeed = (params) => axios.get('/api/complaints/feed', { params });
 export const getAllComplaints = (params) => axios.get('/api/complaints', { params });
 export const getComplaint = (id) => axios.get(`/api/complaints/${id}`);
 export const updateComplaintStatus = (id, data) => axios.put(`/api/complaints/${id}/status`, data);
+export const upvoteComplaint = (id) => axios.post(`/api/complaints/${id}/upvote`);
+export const removeUpvote = (id) => axios.delete(`/api/complaints/${id}/upvote`);
 export const deleteComplaint = (id) => axios.delete(`/api/complaints/${id}`);
 
 // Predict

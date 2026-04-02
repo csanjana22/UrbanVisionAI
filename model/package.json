@@ -4,7 +4,8 @@
   "description": "Urban Issues Classification Model Training",
   "main": "train.js",
   "scripts": {
-    "train": "node train.js"
+    "train": "node train.js",
+    "validate": "node validate-dataset.js"
   },
   "dependencies": {
     "@tensorflow/tfjs-node": "^4.15.0"

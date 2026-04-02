@@ -275,3 +275,104 @@ exports.deleteComplaint = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+// @desc    Get global feed of all complaints
+// @route   GET /api/complaints/feed
+exports.getGlobalFeed = async (req, res) => {
+  try {
+    const { page = 1, limit = 20, sortBy = 'createdAt', sortOrder = 'desc' } = req.query;
+    
+    const sortOptions = {};
+    sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
+    
+    // If sorting by priority, use dynamic priority
+    if (sortBy === 'priority') {
+      // For now, sort by vote count as proxy for priority
+      sortOptions['upvotes'] = sortOrder === 'asc' ? 1 : -1;
+    }
+
+    const total = await Complaint.countDocuments({ isDuplicate: false });
+    const complaints = await Complaint.find({ isDuplicate: false })
+      .sort(sortOptions)
+      .skip((page - 1) * limit)
+      .limit(parseInt(limit))
+      .populate('user', 'name email')
+      .populate('upvotes', 'name'); // Include upvoters for checking if user already voted
+
+    res.json({
+      success: true,
+      complaints,
+      pagination: { page: parseInt(page), limit: parseInt(limit), total, pages: Math.ceil(total / limit) }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Upvote a complaint
+// @route   POST /api/complaints/:id/upvote
+exports.upvoteComplaint = async (req, res) => {
+  try {
+    const complaint = await Complaint.findById(req.params.id);
+    
+    if (!complaint) {
+      return res.status(404).json({ success: false, message: 'Complaint not found' });
+    }
+
+    const userId = req.user._id;
+    const hasVoted = complaint.upvotes.some(id => id.toString() === userId.toString());
+
+    if (hasVoted) {
+      return res.status(400).json({ success: false, message: 'You have already upvoted this complaint' });
+    }
+
+    complaint.upvotes.push(userId);
+    await complaint.save();
+
+    // Populate for response
+    await complaint.populate('user', 'name email');
+    await complaint.populate('upvotes', 'name');
+
+    res.json({ 
+      success: true, 
+      message: 'Complaint upvoted successfully',
+      complaint 
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Remove upvote from a complaint
+// @route   DELETE /api/complaints/:id/upvote
+exports.removeUpvote = async (req, res) => {
+  try {
+    const complaint = await Complaint.findById(req.params.id);
+    
+    if (!complaint) {
+      return res.status(404).json({ success: false, message: 'Complaint not found' });
+    }
+
+    const userId = req.user._id;
+    const voteIndex = complaint.upvotes.findIndex(id => id.toString() === userId.toString());
+
+    if (voteIndex === -1) {
+      return res.status(400).json({ success: false, message: 'You have not upvoted this complaint' });
+    }
+
+    complaint.upvotes.splice(voteIndex, 1);
+    await complaint.save();
+
+    // Populate for response
+    await complaint.populate('user', 'name email');
+    await complaint.populate('upvotes', 'name');
+
+    res.json({ 
+      success: true, 
+      message: 'Upvote removed successfully',
+      complaint 
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};

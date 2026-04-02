@@ -7,6 +7,7 @@ import Sidebar from './components/Sidebar';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+import GlobalFeedPage from './pages/GlobalFeedPage';
 import SubmitComplaintPage from './pages/SubmitComplaintPage';
 import ComplaintHistoryPage from './pages/ComplaintHistoryPage';
 import ComplaintDetailPage from './pages/ComplaintDetailPage';
@@ -45,6 +46,7 @@ const AppRoutes = () => (
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+      <Route path="/feed" element={<PrivateRoute><GlobalFeedPage /></PrivateRoute>} />
       <Route path="/submit" element={<PrivateRoute><SubmitComplaintPage /></PrivateRoute>} />
       <Route path="/complaints" element={<PrivateRoute><ComplaintHistoryPage /></PrivateRoute>} />
       <Route path="/complaints/:id" element={<PrivateRoute><ComplaintDetailPage /></PrivateRoute>} />

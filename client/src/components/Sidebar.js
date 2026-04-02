@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getNotifications } from '../hooks/api';
 import {
   LayoutDashboard, FileText, PlusCircle, Bell, BarChart2,
-  Settings, LogOut, Shield, Menu, X, AlertTriangle, ChevronRight
+  Settings, LogOut, Shield, Menu, X, AlertTriangle, ChevronRight, ClipboardList
 } from 'lucide-react';
 
 const NavItem = ({ to, icon: Icon, label, badge }) => (
@@ -56,8 +56,9 @@ export default function Sidebar() {
 
   const userLinks = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { to: '/feed', icon: FileText, label: 'Community Feed' },
     { to: '/submit', icon: PlusCircle, label: 'Report Issue' },
-    { to: '/complaints', icon: FileText, label: 'My Complaints' },
+    { to: '/complaints', icon: ClipboardList, label: 'My Complaints' },
     { to: '/notifications', icon: Bell, label: 'Notifications', badge: unread },
   ];
 

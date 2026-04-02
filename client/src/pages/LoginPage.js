@@ -47,7 +47,7 @@ export default function LoginPage() {
             <Shield size={28} color="#000" strokeWidth={2.5} />
           </div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 28, color: 'var(--text-primary)', marginBottom: 6 }}>
-            SmartCity Sentinel
+            UrbanVisionAI
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>AI-Based Civic Issue Reporting System</p>
         </div>

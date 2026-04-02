@@ -33,6 +33,7 @@ const complaintSchema = new mongoose.Schema({
     default: 'Submitted'
   },
   statusHistory: [statusHistorySchema],
+  upvotes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   isDuplicate: { type: Boolean, default: false },
   duplicateOf: { type: mongoose.Schema.Types.ObjectId, ref: 'Complaint', default: null },
   assignedTo: { type: String, default: '' },
@@ -45,6 +46,23 @@ complaintSchema.pre('save', function (next) {
   this.updatedAt = new Date();
   next();
 });
+
+// Virtual for vote count
+complaintSchema.virtual('voteCount').get(function() {
+  return this.upvotes.length;
+});
+
+// Virtual for dynamic priority based on votes
+complaintSchema.virtual('dynamicPriority').get(function() {
+  const votes = this.upvotes.length;
+  if (votes >= 10) return 'High';
+  if (votes >= 5) return 'Medium';
+  return 'Low';
+});
+
+// Ensure virtual fields are serialized
+complaintSchema.set('toJSON', { virtuals: true });
+complaintSchema.set('toObject', { virtuals: true });
 
 // Index for geospatial queries
 complaintSchema.index({ 'location.latitude': 1, 'location.longitude': 1 });

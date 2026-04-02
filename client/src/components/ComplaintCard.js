@@ -41,8 +41,8 @@ export default function ComplaintCard({ complaint }) {
           onError={e => { e.target.src = 'https://via.placeholder.com/400x160/111c2e/38bdf8?text=No+Image'; }}
         />
         <div style={{ position: 'absolute', top: 10, left: 10, display: 'flex', gap: 6 }}>
-          <span className={`badge ${PRIORITY_STYLES[complaint.priority]}`}>
-            <Zap size={10} /> {complaint.priority}
+          <span className={`badge ${PRIORITY_STYLES[complaint.dynamicPriority || complaint.priority]}`}>
+            <Zap size={10} /> {complaint.dynamicPriority || complaint.priority}
           </span>
           <span className={`badge ${STATUS_STYLES[complaint.status]}`}>{complaint.status}</span>
         </div>
