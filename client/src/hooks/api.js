@@ -1,32 +1,45 @@
 import axios from 'axios';
 
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+
+export const axiosInstance = axios.create({ baseURL: API_URL });
+
+axiosInstance.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
 // Complaints
 export const submitComplaint = (formData) =>
-  axios.post('/api/complaints', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  axiosInstance.post('/api/complaints', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
 
-export const getMyComplaints = (params) => axios.get('/api/complaints/my', { params });
-export const getGlobalFeed = (params) => axios.get('/api/complaints/feed', { params });
-export const getAllComplaints = (params) => axios.get('/api/complaints', { params });
-export const getComplaint = (id) => axios.get(`/api/complaints/${id}`);
-export const updateComplaintStatus = (id, data) => axios.put(`/api/complaints/${id}/status`, data);
-export const upvoteComplaint = (id) => axios.post(`/api/complaints/${id}/upvote`);
-export const removeUpvote = (id) => axios.delete(`/api/complaints/${id}/upvote`);
-export const deleteComplaint = (id) => axios.delete(`/api/complaints/${id}`);
+export const getMyComplaints = (params) => axiosInstance.get('/api/complaints/my', { params });
+export const getGlobalFeed = (params) => axiosInstance.get('/api/complaints/feed', { params });
+export const getAllComplaints = (params) => axiosInstance.get('/api/complaints', { params });
+export const getComplaint = (id) => axiosInstance.get(`/api/complaints/${id}`);
+export const updateComplaintStatus = (id, data) => axiosInstance.put(`/api/complaints/${id}/status`, data);
+export const upvoteComplaint = (id) => axiosInstance.post(`/api/complaints/${id}/upvote`);
+export const removeUpvote = (id) => axiosInstance.delete(`/api/complaints/${id}/upvote`);
+export const verifyComplaint = (id, data) => axiosInstance.post(`/api/complaints/${id}/verify`, data);
+export const deleteComplaint = (id) => axiosInstance.delete(`/api/complaints/${id}`);
 
 // Predict
 export const predictIssue = (formData) =>
-  axios.post('/api/predict', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+  axiosInstance.post('/api/predict', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
 
 // Notifications
-export const getNotifications = () => axios.get('/api/notifications');
-export const markAllRead = () => axios.put('/api/notifications/read-all');
-export const markRead = (id) => axios.put(`/api/notifications/${id}/read`);
-export const deleteNotification = (id) => axios.delete(`/api/notifications/${id}`);
+export const getNotifications = () => axiosInstance.get('/api/notifications');
+export const markAllRead = () => axiosInstance.put('/api/notifications/read-all');
+export const markRead = (id) => axiosInstance.put(`/api/notifications/${id}/read`);
+export const deleteNotification = (id) => axiosInstance.delete(`/api/notifications/${id}`);
 
 // Analytics
-export const getAnalytics = () => axios.get('/api/analytics');
-export const getMyStats = () => axios.get('/api/analytics/my');
+export const getAnalytics = () => axiosInstance.get('/api/analytics');
+export const getMyStats = () => axiosInstance.get('/api/analytics/my');
 
 // Admin
-export const getAdminDashboard = () => axios.get('/api/admin/dashboard');
-export const getAdminUsers = () => axios.get('/api/admin/users');
+export const getAdminDashboard = () => axiosInstance.get('/api/admin/dashboard');
+export const getAdminUsers = () => axiosInstance.get('/api/admin/users');

@@ -51,20 +51,19 @@ export default function SubmitComplaintPage() {
   }, []);
 
   const handlePredict = async () => {
-    if (!image && !description) { toast.error('Add image or description first'); return; }
+    if (!image) { toast.error('Upload an image first for AI classification'); return; }
     setPredicting(true);
     try {
       const fd = new FormData();
-      if (image) fd.append('image', image);
-      fd.append('description', description);
+      fd.append('image', image);
       const { data } = await predictIssue(fd);
       if (data.success) {
         setPrediction(data.prediction);
         setIssueType(data.prediction.issueType);
 
         if (data.prediction.lowConfidence) {
-          setLowConfidenceWarning(data.prediction.warning || 'Low confidence detected; please refine your image or description.');
-          toast.error(data.prediction.warning || 'Low confidence detected; please refine your image or description.');
+          setLowConfidenceWarning(data.prediction.warning || 'Low confidence detected; please upload a clearer image.');
+          toast.error(data.prediction.warning || 'Low confidence detected; please upload a clearer image.');
         } else {
           setLowConfidenceWarning('');
           toast.success(`AI classified as: ${data.prediction.label} (${Math.round(data.prediction.confidence * 100)}%)`);
@@ -100,11 +99,12 @@ export default function SubmitComplaintPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!image) { toast.error('Please upload an image'); return; }
+    if (!issueType) { toast.error('Please run AI Analysis first to classify the issue'); return; }
     if (!location.latitude || !location.longitude) { toast.error('Please provide location'); return; }
     if (!description.trim()) { toast.error('Please add a description'); return; }
 
     if (prediction?.issueType === 'other' && prediction?.confidence <= 0.3) {
-      toast.error('Cannot submit: image/description are not clear enough (AI confidence <= 30%). Please improve and retry.');
+      toast.error('Cannot submit: image is not clear enough (AI confidence <= 30%). Please upload a clearer photo and retry.');
       return;
     }
 
@@ -123,7 +123,7 @@ export default function SubmitComplaintPage() {
 
       if (data.success) {
         if (data.isDuplicate) {
-          toast('⚠️ Similar complaint already exists!', { icon: '⚠️', duration: 5000 });
+          toast.success('A similar complaint already exists. We have automatically upvoted it on your behalf!', { duration: 6000 });
           navigate(`/complaints/${data.existingComplaint._id}`);
         } else {
           toast.success('Complaint submitted successfully!');
@@ -220,28 +220,6 @@ export default function SubmitComplaintPage() {
               </div>
             </div>
 
-            {/* Issue Type (manual override) */}
-            <div className="card">
-              <h3 style={{ fontFamily: 'var(--font-display)', marginBottom: 16 }}>Issue Category</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-                {ISSUE_TYPES.map(type => (
-                  <button
-                    key={type.value} type="button"
-                    onClick={() => setIssueType(type.value)}
-                    style={{
-                      padding: '10px 14px', borderRadius: 'var(--radius-sm)', fontSize: 13, fontWeight: 500,
-                      cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s',
-                      background: issueType === type.value ? 'var(--accent-glow)' : 'var(--bg-secondary)',
-                      border: `1px solid ${issueType === type.value ? 'var(--accent)' : 'var(--border)'}`,
-                      color: issueType === type.value ? 'var(--accent)' : 'var(--text-secondary)',
-                    }}
-                  >
-                    {type.label}
-                    <span style={{ float: 'right', fontSize: 11, color: priorityColor[type.priority] }}>{type.priority}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Right column */}
@@ -253,7 +231,7 @@ export default function SubmitComplaintPage() {
                 <Cpu size={18} color="var(--accent)" /> AI Classification
               </h3>
               <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 14 }}>
-                Let our AI model analyze and classify your issue automatically.
+                Upload a photo and our CNN model will classify the urban issue from the image.
               </p>
               <button type="button" className="btn btn-secondary" onClick={handlePredict} disabled={predicting} style={{ width: '100%', justifyContent: 'center' }}>
                 {predicting ? <><Loader size={16} className="spin" style={{ animation: 'spin 0.8s linear infinite' }} /> Analyzing...</> : <><Cpu size={16} /> Run AI Analysis</>}
@@ -292,6 +270,34 @@ export default function SubmitComplaintPage() {
                         borderRadius: 4, transition: 'width 0.6s ease'
                       }} />
                     </div>
+                  </div>
+
+                  {/* Editable category selector */}
+                  <div style={{ marginTop: 14, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+                    <label className="form-label" style={{ fontWeight: 600, display: 'block', marginBottom: 6 }}>
+                      Correct Category (Edit if AI classification is incorrect)
+                    </label>
+                    <select
+                      className="form-input"
+                      value={issueType}
+                      onChange={(e) => setIssueType(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '8px 12px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-secondary)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--text-primary)',
+                        fontSize: 13,
+                        textTransform: 'capitalize'
+                      }}
+                    >
+                      {ISSUE_TYPES.map(t => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   {lowConfidenceWarning && (

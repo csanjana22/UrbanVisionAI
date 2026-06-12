@@ -9,7 +9,8 @@ const {
   deleteComplaint,
   getGlobalFeed,
   upvoteComplaint,
-  removeUpvote
+  removeUpvote,
+  verifyComplaint
 } = require('../controllers/complaintController');
 const { protect, adminOnly } = require('../middleware/auth');
 const upload = require('../middleware/upload');
@@ -22,6 +23,7 @@ router.get('/:id', protect, getComplaint);
 router.put('/:id/status', protect, adminOnly, updateStatus);
 router.post('/:id/upvote', protect, upvoteComplaint);
 router.delete('/:id/upvote', protect, removeUpvote);
+router.post('/:id/verify', protect, verifyComplaint);
 router.delete('/:id', protect, adminOnly, deleteComplaint);
 
 module.exports = router;

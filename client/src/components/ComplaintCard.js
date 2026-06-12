@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Clock, Building2, ChevronRight, Zap } from 'lucide-react';
+import { MapPin, Clock, Building2, ChevronRight, Zap, ThumbsUp } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 const STATUS_STYLES = {
@@ -57,9 +57,17 @@ export default function ComplaintCard({ complaint }) {
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', fontFamily: 'monospace' }}>
             {complaint.complaintId}
           </span>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'capitalize' }}>
-            {complaint.issueType}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {complaint.upvotes?.length > 0 && (
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>
+                <ThumbsUp size={12} fill="var(--accent)" />
+                {complaint.upvotes.length}
+              </span>
+            )}
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'capitalize' }}>
+              {complaint.issueType}
+            </span>
+          </div>
         </div>
 
         {/* Description */}

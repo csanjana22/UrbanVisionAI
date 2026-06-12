@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getComplaint } from '../hooks/api';
+import { getComplaint, upvoteComplaint, removeUpvote, verifyComplaint } from '../hooks/api';
+import { useAuth } from '../context/AuthContext';
 import StatusTimeline from '../components/StatusTimeline';
 import toast from 'react-hot-toast';
-import { ArrowLeft, MapPin, Building2, Zap, Brain, Clock, Hash } from 'lucide-react';
+import { ArrowLeft, MapPin, Building2, Zap, Brain, Clock, Hash, ThumbsUp, Check, X } from 'lucide-react';
 import { format } from 'date-fns';
 
 const PRIORITY_COLORS = { High: 'var(--danger)', Medium: 'var(--warning)', Low: 'var(--success)' };
@@ -27,8 +28,55 @@ const InfoRow = ({ icon: Icon, label, value }) => (
 export default function ComplaintDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [verifStatus, setVerifStatus] = useState('Resolved');
+  const [verifComment, setVerifComment] = useState('');
+  const [submittingVerif, setSubmittingVerif] = useState(false);
+
+  const hasVoted = complaint?.upvotes?.some(v => (v._id === user?._id || v === user?._id));
+  const voteCount = complaint?.upvotes?.length || 0;
+
+  const handleUpvote = async () => {
+    try {
+      if (hasVoted) {
+        const { data } = await removeUpvote(complaint._id);
+        if (data.success) {
+          setComplaint(data.complaint);
+          toast.success('Upvote removed');
+        }
+      } else {
+        const { data } = await upvoteComplaint(complaint._id);
+        if (data.success) {
+          setComplaint(data.complaint);
+          toast.success('Complaint upvoted!');
+        }
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update vote');
+    }
+  };
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    try {
+      setSubmittingVerif(true);
+      const { data } = await verifyComplaint(complaint._id, {
+        status: verifStatus,
+        comment: verifComment
+      });
+      if (data.success) {
+        setComplaint(data.complaint);
+        setVerifComment('');
+        toast.success('Verification submitted!');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to submit verification');
+    } finally {
+      setSubmittingVerif(false);
+    }
+  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -66,16 +114,34 @@ export default function ComplaintDetailPage() {
               onError={e => e.target.src = 'https://via.placeholder.com/800x300/111c2e/38bdf8?text=No+Image'}
             />
             <div style={{ padding: '20px 24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: 'var(--accent)', background: 'var(--accent-glow)', padding: '4px 10px', borderRadius: 6 }}>
-                  #{complaint.complaintId}
-                </span>
-                <span style={{ padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: `${STATUS_COLORS[complaint.status]}20`, color: STATUS_COLORS[complaint.status] }}>
-                  ● {complaint.status}
-                </span>
-                <span style={{ padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: `${PRIORITY_COLORS[complaint.priority]}18`, color: PRIORITY_COLORS[complaint.priority] }}>
-                  {complaint.priority} Priority
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <span style={{ fontFamily: 'monospace', fontSize: 13, fontWeight: 700, color: 'var(--accent)', background: 'var(--accent-glow)', padding: '4px 10px', borderRadius: 6 }}>
+                    #{complaint.complaintId}
+                  </span>
+                  <span style={{ padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: `${STATUS_COLORS[complaint.status]}20`, color: STATUS_COLORS[complaint.status] }}>
+                    ● {complaint.status}
+                  </span>
+                  <span style={{ padding: '4px 12px', borderRadius: 20, fontSize: 12, fontWeight: 700, background: `${PRIORITY_COLORS[complaint.priority]}18`, color: PRIORITY_COLORS[complaint.priority] }}>
+                    {complaint.priority} Priority
+                  </span>
+                </div>
+                
+                {user && (
+                  <button
+                    onClick={handleUpvote}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 6,
+                      background: hasVoted ? 'var(--accent)' : 'var(--bg-secondary)',
+                      color: hasVoted ? '#fff' : 'var(--text-secondary)',
+                      border: '1px solid rgba(56, 189, 248, 0.2)', borderRadius: 'var(--radius-md)', padding: '6px 12px',
+                      fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+                    }}
+                  >
+                    <ThumbsUp size={13} fill={hasVoted ? '#fff' : 'none'} />
+                    {hasVoted ? 'Upvoted' : 'Upvote'} ({voteCount})
+                  </button>
+                )}
               </div>
               <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 22, marginBottom: 10, textTransform: 'capitalize' }}>
                 {complaint.issueType} Issue
@@ -88,6 +154,102 @@ export default function ComplaintDetailPage() {
           <div className="card">
             <h3 style={{ fontFamily: 'var(--font-display)', marginBottom: 20 }}>Status Timeline</h3>
             <StatusTimeline statusHistory={complaint.statusHistory} currentStatus={complaint.status} />
+          </div>
+
+          {/* Community Verification */}
+          <div className="card">
+            <h3 style={{ fontFamily: 'var(--font-display)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Check size={18} color="var(--success)" /> Community Verification
+            </h3>
+            
+            {/* List of verifications */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
+              {complaint.verifications && complaint.verifications.length > 0 ? (
+                complaint.verifications.map((v, idx) => (
+                  <div key={idx} style={{
+                    padding: '12px 16px', background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
+                    display: 'flex', flexDirection: 'column', gap: 6
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{v.user?.name || 'Anonymous User'}</span>
+                      <span style={{
+                        fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 12,
+                        background: v.status === 'Resolved' ? 'rgba(34,197,94,0.15)' : 'rgba(239,68,68,0.15)',
+                        color: v.status === 'Resolved' ? 'var(--success)' : 'var(--danger)'
+                      }}>
+                        {v.status === 'Resolved' ? '✓ Resolved' : '✗ Still Broken'}
+                      </span>
+                    </div>
+                    {v.comment && <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{v.comment}</p>}
+                    <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                      {format(new Date(v.timestamp), 'MMM d, yyyy · h:mm a')}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p style={{ fontSize: 14, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                  No community verifications yet.
+                </p>
+              )}
+            </div>
+
+            {/* Verification Form (only shown if complaint is Resolved or In Progress) */}
+            {user && (complaint.status === 'Resolved' || complaint.status === 'In Progress') && (
+              <form onSubmit={handleVerify} style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
+                <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12 }}>Verify this issue's current status:</h4>
+                <div style={{ display: 'flex', gap: 12, marginBottom: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setVerifStatus('Resolved')}
+                    style={{
+                      flex: 1, padding: '8px 12px', borderRadius: 'var(--radius-md)',
+                      background: verifStatus === 'Resolved' ? 'rgba(34,197,94,0.2)' : 'var(--bg-secondary)',
+                      border: verifStatus === 'Resolved' ? '1px solid var(--success)' : '1px solid var(--border)',
+                      color: verifStatus === 'Resolved' ? 'var(--success)' : 'var(--text-secondary)',
+                      fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    <Check size={14} /> Resolved
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVerifStatus('Still Broken')}
+                    style={{
+                      flex: 1, padding: '8px 12px', borderRadius: 'var(--radius-md)',
+                      background: verifStatus === 'Still Broken' ? 'rgba(239,68,68,0.2)' : 'var(--bg-secondary)',
+                      border: verifStatus === 'Still Broken' ? '1px solid var(--danger)' : '1px solid var(--border)',
+                      color: verifStatus === 'Still Broken' ? 'var(--danger)' : 'var(--text-secondary)',
+                      fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6
+                    }}
+                  >
+                    <X size={14} /> Still Broken
+                  </button>
+                </div>
+                
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="text"
+                    placeholder="Add a comment (optional)..."
+                    value={verifComment}
+                    onChange={(e) => setVerifComment(e.target.value)}
+                    style={{
+                      flex: 1, padding: '8px 12px', borderRadius: 'var(--radius-md)',
+                      background: 'var(--bg-secondary)', border: '1px solid var(--border)',
+                      color: 'var(--text-primary)', fontSize: 13
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingVerif}
+                    className="btn btn-primary btn-sm"
+                    style={{ padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    Submit
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
 

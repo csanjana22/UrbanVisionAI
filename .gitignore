@@ -7,3 +7,7 @@ node_modules/
 /model/trained/
 /client/build/
 *.log
+venv/
+/venv/
+.venv/
+/.venv/

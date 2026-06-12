@@ -1,303 +1,158 @@
-# 🏙️ SmartCity Sentinel
-## AI-Based Civic Issue Reporting System
+# Urban Vision AI
 
-> A full-stack MERN application with AI-powered civic issue classification, duplicate detection, priority routing, and real-time status tracking.
-
----
-
-##  Table of Contents
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Quick Start](#quick-start)
-- [Environment Variables](#environment-variables)
-- [API Reference](#api-reference)
-- [ML Model](#ml-model)
-- [Demo Credentials](#demo-credentials)
+> **AI-Based Civic Issue Reporting & Routing System**
+>
+> SmartCity Sentinel is a modern civic engagement platform that empowers citizens to report urban maintenance issues (like potholes, broken streetlights, fallen trees, and garbage piles) simply by taking a photo. Using an integrated Custom Convolutional Neural Network (CNN) trained in TensorFlow, the platform automatically classifies the issue, assigns a priority, routes it to the responsible municipal department, and checks for duplicates to streamline civic operations.
 
 ---
 
-## ✨ Features
+## Architecture & Workflow
 
-| Feature | Description |
-|---|---|
-|  Auth | JWT login/register, bcrypt hashing, role-based access (user/admin) |
-|  Complaint Submission | Image upload (multer), description, GPS location, unique complaint ID |
-|  AI Classification | Keyword+image-based classification → issue type, confidence, priority |
-|  Duplicate Detection | Perceptual image hashing + location proximity check |
-|  Department Routing | Auto-assigns department based on issue type |
-|  Status Tracking | Submitted → In Progress → Resolved/Rejected with full timeline |
-|  Notifications | In-app notifications on submit & status changes |
-|  Analytics | Charts, trends, priority/status/department distribution, area heatmap |
-|  Admin Dashboard | Filter, update, assign, delete any complaint |
+The project consists of three main components:
+1. **Frontend**: React-based Single Page Application (SPA) with interactive maps, citizen dashboards, and analytics.
+2. **Backend**: Node.js & Express REST API managing authentication, notifications, geospatial queries, and duplicate checks.
+3. **Machine Learning Model**: Python-based inference engine executing a custom CNN image classifier.
 
----
-
-## Tech Stack
-
-- **Frontend**: React 
-- **Backend**: Node.js, Express.js
-- **Database**: MongoDB + Mongoose
-- **ML**: TensorFlow.js (Node), MobileNetV2 architecture
-- **Auth**: JWT + bcryptjs
-- **Upload**: Multer + Sharp (image hashing)
-
----
-
-## Project Structure
-
+```mermaid
+graph TD
+    User([Citizen/Admin]) -->|Uploads Image & Location| Client[React Frontend]
+    Client -->|API Request: POST /api/predict| Server[Node.js Express Server]
+    Server -->|Saves Upload & Spawns Python Process| Python[predict_image.py]
+    Python -->|Loads CNN Model & Runs Inference| Model[urban_issues_cnn_model.h5]
+    Model -->|Predicts Class Confidences| Python
+    Python -->|Returns JSON Results| Server
+    Server -->|Matches Department & Priority| Server
+    Server -->|Sends AI Suggestions| Client
+    Client -->|Confirm & Submit Complaint| Server
+    Server -->|Checks Location Proximity & Image Hash| DB[(MongoDB)]
+    Server -->|Saves to DB or Auto-Upvotes| DB
+    Server -->|Real-Time Status & Admin Portal| User
 ```
+
+---
+
+##  Key Features
+
+*   **AI-Powered Image Classification**: Analyzes uploaded photos on-the-fly. The custom CNN model is trained on a variety of urban issue classes, automatically extracting labels, confidence levels, and severity.
+*   **Auto-Routing & Prioritization**: Automatically routes complaints to target municipal departments (e.g., Road Department, Sanitation, Electricity) and assigns severity levels (`High`, `Medium`, `Low`) based on classification.
+*   **Proactive Duplicate Detection**: Prevents double-reporting by combining two strategies:
+    *   **Perceptual Image Hashing**: Generates an 8x8 grayscale dHash of the image to check for similar visual features.
+    *   **Geospatial Proximity**: Computes distance to check if a similar complaint exists within **100 meters**.
+    *   If a duplicate is found, the system **automatically upvotes** the existing complaint on behalf of the user and redirects them to its details page.
+*   **Interactive GIS Map View**: Rendered with [Leaflet](https://leafletjs.com/) and `react-leaflet` to display geolocated complaints, color-coded by issue status and priority.
+*   **Citizen Verification Flow**: Citizens can upvote existing issues to escalate priority, and verify reported resolutions ("Resolved" or "Still Broken") to build community accountability.
+*   **Analytics & Admin Dashboard**: Interactive graphs made with [Recharts](https://recharts.org/) that summarize municipal workloads, issue distributions, and resolution times.
+
+---
+
+## Project Directory Structure
+
+```text
 smartcity-sentinel/
-├── client/                  # React frontend
+├── client/                     # React Frontend Application
+│   ├── public/                 # Static assets & HTML entry point
 │   └── src/
-│       ├── components/      # Sidebar, StatCard, ComplaintCard, StatusTimeline
-│       ├── pages/           # All 8 pages
-│       ├── context/         # AuthContext (JWT state)
-│       ├── hooks/           # api.js (all axios calls)
-│       └── index.css        # Global design system
-│
-├── server/                  # Node.js + Express backend
-│   ├── config/              # db.js (MongoDB connection)
-│   ├── controllers/         # auth, complaint, analytics, predict, notification
-│   ├── middleware/          # auth.js (JWT), upload.js (multer)
-│   ├── models/              # User, Complaint, Notification (Mongoose schemas)
-│   ├── routes/              # auth, complaints, admin, analytics, predict, notifications
-│   ├── utils/               # classifier.js (AI logic, hashing, proximity)
-│   └── index.js             # Entry point
-│
-└── model/                   # ML model training
-    ├── train.js             # TensorFlow.js training script
-    └── dataset/             # Place Kaggle dataset here (see ML section)
+│       ├── components/         # Reusable UI components (Navbar, ProtectedRoutes, etc.)
+│       ├── context/            # AuthContext for login session management
+│       ├── hooks/              # API custom hook for Axios endpoints
+│       ├── pages/              # Primary views (Dashboard, Submit Form, Global Feed)
+│       ├── App.js              # Application routing & layout configurations
+│       └── index.css           # Premium Custom styling system
+├── server/                     # Express Backend REST API
+│   ├── config/                 # Database connection configurations
+│   ├── controllers/            # Request handlers (Complaints, Predict, Analytics)
+│   ├── middleware/             # Express middlewares (Auth guard, Multer uploads)
+│   ├── models/                 # Mongoose schemas (User, Complaint, Notification)
+│   ├── routes/                 # API endpoint routers
+│   ├── utils/                  # Helper modules (perceptual hashing, keyword classifiers)
+│   └── index.js                # Server entry point
+├── model/                      # Python TensorFlow CNN Classifier
+│   ├── processed_dataset/      # Prepared data directories
+│   ├── labels.json             # Classification classes & issue maps
+│   ├── predict_image.py        # Inference script invoked by backend child processes
+│   └── urban_issues_cnn_model.h5 # Pre-trained Keras model weights
+├── render.yaml                 # Infrastructure configuration for Render Cloud
+├── render-build.sh             # Custom build automation script for deployment
+├── requirements.txt            # Python dependencies (TensorFlow, Pillow, NumPy)
+└── package.json                # Root dependency manager & concurrently script orchestrator
 ```
 
 ---
 
-##  Quick Start
+## Local Development & Setup
 
 ### Prerequisites
-- Node.js 18+
-- MongoDB (local or Atlas)
-- Git
+- **Node.js** (v16.x or newer)
+- **npm** (v8.x or newer)
+- **Python** (3.8 - 3.11 recommended for TensorFlow compatibility)
+- **MongoDB** (Local instance or MongoDB Atlas cluster connection string)
 
-### 1. Clone the repository
-```bash
-git clone <your-repo-url>
-cd smartcity-sentinel
-```
-
-### 2. Install all dependencies
+### 1. Repository Setup & Dependencies
+Install the dependencies for the root, frontend, backend, and machine learning components with a single command:
 ```bash
 npm run install:all
 ```
-This installs dependencies for root, server, client, and model.
 
-### 3. Configure environment variables
+### 2. Python Virtual Environment
+Initialize a local Python virtual environment to install packages required for image classification:
 
-**Server** — copy and edit:
+**On Windows:**
 ```bash
-cd server
-cp .env.example .env
+python -m venv venv
+.\venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-Edit `server/.env`:
+**On macOS/Linux:**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 ```
+
+### 3. Backend Environment Variables
+Create a file named `.env` inside the `server/` directory:
+```env
 PORT=5000
 MONGODB_URI=mongodb://localhost:27017/smartcity_sentinel
-JWT_SECRET=your_super_secret_jwt_key_change_this
+JWT_SECRET=your_production_secret_key_min_32_characters_long
 NODE_ENV=development
-ADMIN_CODE=ADMIN2024
+
+# Cloudinary credentials for hosting complaint images
+CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
 
-**Client** — create `client/.env`:
-```
+### 4. Frontend Environment Variables
+Create a file named `.env` inside the `client/` directory:
+```env
 REACT_APP_API_URL=http://localhost:5000
 ```
 
-### 4. Start MongoDB
+### 5. Running the Application
+Run both the frontend and backend servers concurrently using:
 ```bash
-# macOS (Homebrew)
-brew services start mongodb-community
-
-# Ubuntu/Debian
-sudo systemctl start mongod
-
-# Windows
-net start MongoDB
-
-# Or use MongoDB Atlas (free tier) — paste the connection string in .env
-```
-
-### 5. Run the application
-```bash
-# From the root directory — runs both server and client
 npm run dev
 ```
-
-Or run separately:
-```bash
-# Terminal 1 — Backend (port 5000)
-cd server && npm run dev
-
-# Terminal 2 — Frontend (port 3000)
-cd client && npm start
-```
-
-### 6. Open in browser
-```
-http://localhost:3000
-```
+- Frontend will open at [http://localhost:3000](http://localhost:3000)
+- Backend API will run at [http://localhost:5000](http://localhost:5000)
 
 ---
 
-##  Environment Variables
+##  AI Model Details
 
-### Server (`server/.env`)
+The model is a Convolutional Neural Network (CNN) classifying 9 specific categories mapping to 7 issue types:
 
-| Variable | Description | Default |
-|---|---|---|
-| `PORT` | Server port | `5000` |
-| `MONGODB_URI` | MongoDB connection string | `mongodb://localhost:27017/smartcity_sentinel` |
-| `JWT_SECRET` | Secret key for JWT signing | *(required)* |
-| `NODE_ENV` | Environment | `development` |
-| `ADMIN_CODE` | Secret code for admin registration | `ADMIN2024` |
-| `CLIENT_URL` | Frontend URL for CORS | `http://localhost:3000` |
+| Image Class (CNN Class) | Predicted Issue Type | Target Department | Default Priority |
+| :--- | :--- | :--- | :--- |
+| **Damaged concrete structures** | `building` | Building & Infrastructure | Low |
+| **DamagedElectricalPoles** | `electric` | Electricity Department | High |
+| **DamagedRoadSigns** | `road` | Road Department | High |
+| **DeadAnimalsPollution** | `garbage` | Sanitation Department | Medium |
+| **FallenTrees** | `tree` | Forest & Municipal | Low |
+| **Garbage** | `garbage` | Sanitation Department | Medium |
+| **IllegalParking** | `road` | Road Department | High |
+| **Potholes and RoadCracks** | `pothole` | Road Department | High |
 
----
-
-##  API Reference
-
-### Auth
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| POST | `/api/auth/register` | No | Register new user |
-| POST | `/api/auth/login` | No | Login |
-| GET | `/api/auth/me` | Yes | Get current user |
-| PUT | `/api/auth/profile` | Yes | Update profile |
-
-### Complaints
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| POST | `/api/complaints` | User | Submit complaint (multipart/form-data) |
-| GET | `/api/complaints/my` | User | Get my complaints |
-| GET | `/api/complaints/:id` | User | Get single complaint |
-| GET | `/api/complaints` | Admin | Get all complaints |
-| PUT | `/api/complaints/:id/status` | Admin | Update status/department |
-| DELETE | `/api/complaints/:id` | Admin | Delete complaint |
-
-### AI Prediction
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| POST | `/api/predict` | User | Predict issue type from image+description |
-
-### Notifications
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| GET | `/api/notifications` | User | Get notifications |
-| PUT | `/api/notifications/read-all` | User | Mark all read |
-| PUT | `/api/notifications/:id/read` | User | Mark one read |
-| DELETE | `/api/notifications/:id` | User | Delete notification |
-
-### Analytics
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| GET | `/api/analytics` | Admin | Full analytics data |
-| GET | `/api/analytics/my` | User | Personal stats |
-
-### Admin
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| GET | `/api/admin/dashboard` | Admin | Dashboard summary |
-| GET | `/api/admin/users` | Admin | All users |
-
----
-
-##  ML Model (TensorFlow.js)
-
-### Dataset Setup
-1. Download from Kaggle: https://www.kaggle.com/datasets/akinduhiman/urban-issues-dataset/data
-2. Extract to `model/dataset/`
-3. Structure should be:
-```
-model/dataset/
-├── pothole/     (images)
-├── garbage/     (images)
-├── electric/    (images)
-├── tree/        (images)
-└── ...
-```
-
-### Training
-```bash
-cd model
-npm install
-npm run train
-```
-Model saved to `model/trained/`. Server loads it automatically on next restart.
-
-### How Classification Works (Current)
-The system uses **multi-modal classification**:
-
-1. **Primary**: Keyword-based text analysis of the description
-2. **Secondary**: Image perceptual hash for duplicate detection
-3. **Future**: TF.js model predictions (plug in after training)
-
-To plug in the trained model, update `server/controllers/predictController.js`:
-```js
-const tf = require('@tensorflow/tfjs-node');
-const model = await tf.loadLayersModel('file://./model/trained/model.json');
-const tensor = tf.node.decodeImage(imageBuffer)
-  .resizeBilinear([224, 224])
-  .expandDims(0)
-  .div(255.0);
-const predictions = model.predict(tensor);
-```
-
-### Priority Logic
-| Issue Type | Priority |
-|---|---|
-| pothole, electric, road | 🔴 High |
-| garbage, water | 🟡 Medium |
-| tree, building, other | 🟢 Low |
-
-### Department Mapping
-| Issue Type | Department |
-|---|---|
-| pothole / road | Road Department |
-| garbage | Sanitation Department |
-| electric | Electricity Department |
-| tree | Forest & Municipal Department |
-| water | Water Supply Department |
-| building | Building & Infrastructure Department |
-| other | General Municipal Department |
-
-### Duplicate Detection Algorithm
-```
-For each new complaint:
-  1. Generate perceptual hash (8×8 grayscale → binary → hex)
-  2. Find complaints within 150m radius of same issue type
-  3. Compare image hash (Hamming distance < 15 bits = similar)
-  4. If location + image match → return existing complaint
-  5. Otherwise → create new complaint
-```
-
----
-
-##  Demo Credentials
-
-### Register as Admin
-On the register page, use admin code: `ADMIN2024`
-
-### Register as User
-Leave the admin code blank.
-
-### Admin Features
-- View **all complaints** (not just yours)
-- **Filter** by status, priority, issue type, search
-- **Update status** of any complaint
-- **Assign department** and officer
-- **Delete** invalid complaints
-- View **analytics** with charts and heatmap
-
----
-
-
+*Note: If the CNN predicts `other` with a confidence score of **$\le$ 30%**, the system throws a warning requesting a clearer photo of the issue to filter out spam or irrelevant pictures.*

@@ -54,18 +54,18 @@ export default function Sidebar() {
 
   const handleLogout = () => { logout(); navigate('/login'); };
 
-  const userLinks = [
+  const links = user?.role === 'admin' ? [
+    { to: '/admin', icon: Shield, label: 'Admin Dashboard' },
+    { to: '/admin/complaints', icon: AlertTriangle, label: 'All Complaints' },
+    { to: '/feed', icon: FileText, label: 'Community Feed' },
+    { to: '/notifications', icon: Bell, label: 'Notifications', badge: unread },
+    { to: '/analytics', icon: BarChart2, label: 'Analytics' },
+  ] : [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/feed', icon: FileText, label: 'Community Feed' },
     { to: '/submit', icon: PlusCircle, label: 'Report Issue' },
     { to: '/complaints', icon: ClipboardList, label: 'My Complaints' },
     { to: '/notifications', icon: Bell, label: 'Notifications', badge: unread },
-  ];
-
-  const adminLinks = [
-    { to: '/admin', icon: Shield, label: 'Admin Dashboard' },
-    { to: '/admin/complaints', icon: AlertTriangle, label: 'All Complaints' },
-    { to: '/analytics', icon: BarChart2, label: 'Analytics' },
   ];
 
   const SidebarContent = () => (
@@ -123,16 +123,7 @@ export default function Sidebar() {
         <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '0 6px', marginBottom: 8 }}>
           Menu
         </div>
-        {userLinks.map(link => <NavItem key={link.to} {...link} />)}
-
-        {user?.role === 'admin' && (
-          <>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase', padding: '16px 6px 8px', marginTop: 8, borderTop: '1px solid var(--border)' }}>
-              Admin
-            </div>
-            {adminLinks.map(link => <NavItem key={link.to} {...link} />)}
-          </>
-        )}
+        {links.map(link => <NavItem key={link.to} {...link} />)}
       </nav>
 
       {/* Logout */}

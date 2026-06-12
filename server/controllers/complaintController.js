@@ -1,13 +1,13 @@
 const Complaint = require('../models/Complaint');
 const Notification = require('../models/Notification');
 const {
-  classifyFromDescription,
   getPriority,
   getDepartment,
   generateImageHash,
   hammingDistance,
   isWithinProximity
 } = require('../utils/classifier');
+const { classifyFromImage } = require('../utils/cnnClassifier');
 
 // @desc    Create complaint
 // @route   POST /api/complaints
@@ -29,12 +29,12 @@ exports.createComplaint = async (req, res) => {
     // Generate image hash for duplicate detection
     const imageHash = await generateImageHash(imagePath);
 
-    // Classify issue (use AI prediction if passed, otherwise keyword-based)
+    // Classify issue from image using CNN (use client prediction if already provided)
     let finalIssueType = issueType || 'other';
     let finalConfidence = parseFloat(confidence) || 0;
 
-    if (!issueType || issueType === 'other') {
-      const classification = classifyFromDescription(description);
+    if (!issueType || !confidence) {
+      const classification = await classifyFromImage(imagePath);
       finalIssueType = classification.issueType;
       finalConfidence = classification.confidence;
     }
@@ -47,7 +47,7 @@ exports.createComplaint = async (req, res) => {
     if (finalIssueType === 'other' && finalConfidence <= lowConfidenceThreshold) {
       return res.status(400).json({
         success: false,
-        message: 'Complaint not accepted: AI confidence too low (<= 30%) and issue could not be recognized. Please provide a clearer issue image or better description.'
+        message: 'Complaint not accepted: AI confidence too low (<= 30%) and issue could not be recognized. Please provide a clearer image of the urban issue.'
       });
     }
 
@@ -73,12 +73,19 @@ exports.createComplaint = async (req, res) => {
       const hashDist = hammingDistance(imageHash, existing.imageHash);
       const imageMatch = hashDist < 15; // within 15 bits = ~similar image
 
-      if (locationMatch && (imageMatch || finalIssueType === existing.issueType)) {
+      if (locationMatch && imageMatch && finalIssueType === existing.issueType) {
+        // Automatically upvote the existing complaint for the submitting user
+        const hasVoted = existing.upvotes.some(id => id.toString() === req.user._id.toString());
+        if (!hasVoted) {
+          existing.upvotes.push(req.user._id);
+          await existing.save();
+        }
+
         // It's a duplicate
         await Notification.create({
           user: req.user._id,
           title: 'Duplicate Complaint Detected',
-          message: `Your complaint is similar to existing complaint ${existing.complaintId}. It is already being tracked.`,
+          message: `Your complaint is similar to existing complaint ${existing.complaintId}. We have automatically upvoted it on your behalf to register your support.`,
           type: 'warning',
           complaintId: existing.complaintId
         });
@@ -86,7 +93,7 @@ exports.createComplaint = async (req, res) => {
         return res.status(200).json({
           success: true,
           isDuplicate: true,
-          message: 'A similar complaint already exists in this area.',
+          message: 'A similar complaint already exists in this area. We have registered your support as an upvote.',
           existingComplaint: existing,
           complaint: existing
         });
@@ -166,7 +173,9 @@ exports.getComplaint = async (req, res) => {
   try {
     const complaint = await Complaint.findOne({
       $or: [{ _id: req.params.id.length === 24 ? req.params.id : null }, { complaintId: req.params.id }]
-    }).populate('user', 'name email').populate('statusHistory.updatedBy', 'name role');
+    }).populate('user', 'name email')
+      .populate('statusHistory.updatedBy', 'name role')
+      .populate('verifications.user', 'name role');
 
     if (!complaint) {
       return res.status(404).json({ success: false, message: 'Complaint not found' });
@@ -370,6 +379,56 @@ exports.removeUpvote = async (req, res) => {
     res.json({ 
       success: true, 
       message: 'Upvote removed successfully',
+      complaint 
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Verify a complaint (Resolved / Still Broken)
+// @route   POST /api/complaints/:id/verify
+exports.verifyComplaint = async (req, res) => {
+  try {
+    const { status, comment } = req.body;
+    
+    if (!status || !['Resolved', 'Still Broken'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid verification status (Resolved or Still Broken)' });
+    }
+
+    const complaint = await Complaint.findById(req.params.id);
+    
+    if (!complaint) {
+      return res.status(404).json({ success: false, message: 'Complaint not found' });
+    }
+
+    const userId = req.user._id;
+
+    // Check if user has already verified this complaint
+    const existingIndex = complaint.verifications.findIndex(v => v.user.toString() === userId.toString());
+
+    if (existingIndex !== -1) {
+      complaint.verifications[existingIndex].status = status;
+      complaint.verifications[existingIndex].comment = comment || '';
+      complaint.verifications[existingIndex].timestamp = new Date();
+    } else {
+      complaint.verifications.push({
+        user: userId,
+        status,
+        comment: comment || ''
+      });
+    }
+
+    await complaint.save();
+
+    // Populate for response
+    await complaint.populate('user', 'name email');
+    await complaint.populate('statusHistory.updatedBy', 'name role');
+    await complaint.populate('verifications.user', 'name role');
+
+    res.json({ 
+      success: true, 
+      message: 'Verification submitted successfully',
       complaint 
     });
   } catch (error) {

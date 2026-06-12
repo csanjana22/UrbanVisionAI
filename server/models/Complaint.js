@@ -8,6 +8,13 @@ const statusHistorySchema = new mongoose.Schema({
   timestamp: { type: Date, default: Date.now }
 });
 
+const verificationSchema = new mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  status: { type: String, enum: ['Resolved', 'Still Broken'], required: true },
+  comment: { type: String, default: '' },
+  timestamp: { type: Date, default: Date.now }
+});
+
 const complaintSchema = new mongoose.Schema({
   complaintId: { type: String, default: () => 'SC-' + uuidv4().split('-')[0].toUpperCase(), unique: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -34,6 +41,7 @@ const complaintSchema = new mongoose.Schema({
   },
   statusHistory: [statusHistorySchema],
   upvotes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  verifications: [verificationSchema],
   isDuplicate: { type: Boolean, default: false },
   duplicateOf: { type: mongoose.Schema.Types.ObjectId, ref: 'Complaint', default: null },
   assignedTo: { type: String, default: '' },

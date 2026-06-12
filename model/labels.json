@@ -1,0 +1,25 @@
+{
+  "imageSize": 64,
+  "classes": [
+    "Damaged concrete structures",
+    "DamagedElectricalPoles",
+    "DamagedRoadSigns",
+    "DeadAnimalsPollution",
+    "FallenTrees",
+    "Garbage",
+    "Graffitti",
+    "IllegalParking",
+    "Potholes and RoadCracks"
+  ],
+  "issueTypeMap": {
+    "Damaged concrete structures": "building",
+    "DamagedElectricalPoles": "electric",
+    "DamagedRoadSigns": "road",
+    "DeadAnimalsPollution": "garbage",
+    "FallenTrees": "tree",
+    "Garbage": "garbage",
+    "Graffitti": "other",
+    "IllegalParking": "road",
+    "Potholes and RoadCracks": "pothole"
+  }
+}
